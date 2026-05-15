@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>小变 · 共同养育</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@300;400;600&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Noto Serif SC', serif; min-height: 100vh; transition: background 1.2s ease; }
+    @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+    @keyframes pop { 0%,100%{transform:scale(1)} 50%{transform:scale(1.13)} }
+    @keyframes floatUp { 0%{opacity:1;transform:translateY(0) scale(1)} 100%{opacity:0;transform:translateY(-90px) scale(1.5)} }
+    @keyframes slideIn { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+    @keyframes blink { 0%,88%,100%{transform:scaleY(1)} 93%{transform:scaleY(0.08)} }
+    @keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.1)} }
+    .floating { animation: float 3s ease-in-out infinite; }
+    .popping { animation: pop 0.4s ease; }
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 99px; }
+    .container { max-width: 400px; margin: 0 auto; padding: 20px 16px 100px; }
+    .header { text-align: center; padding-top: 12px; margin-bottom: 4px; }
+    .pet-name { font-size: 26px; font-weight: 300; letter-spacing: 0.12em; transition: color 1s; }
+    .age-badge { font-size: 11px; color: #9ca3af; background: white; padding: 2px 10px; border-radius: 99px; display: inline-block; margin-top: 4px; }
+    .mood-badge { text-align: center; margin: 10px 0; }
+    .mood-pill { display: inline-flex; align-items: center; gap: 5px; padding: 5px 14px; border-radius: 99px; font-size: 13px; transition: all 1s; }
+    .pet-stage { display: flex; justify-content: center; align-items: center; min-height: 200px; margin: 8px 0; }
+    .tabs { display: flex; background: white; border-radius: 16px; padding: 4px; margin-bottom: 14px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); }
+    .tab-btn { flex: 1; padding: 8px; border: none; border-radius: 12px; background: transparent; color: #9ca3af; font-size: 13px; cursor: pointer; transition: all 0.2s; font-family: 'Noto Serif SC', serif; }
+    .tab-btn.active { color: var(--theme); background: var(--theme-light); }
+    .card { background: white; border-radius: 20px; padding: 18px; margin-bottom: 12px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); }
+    .stat-row { margin-bottom: 8px; }
+    .stat-label { display: flex; justify-content: space-between; font-size: 12px; color: #6b7280; margin-bottom: 3px; }
+    .stat-val { font-weight: 600; }
+    .stat-track { height: 7px; background: #f0f0f0; border-radius: 99px; overflow: hidden; }
+    .stat-fill { height: 100%; border-radius: 99px; transition: width 0.6s ease; }
+    .actions { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    .action-btn { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 8px; border-radius: 16px; border: 2px solid transparent; background: var(--theme-light); cursor: pointer; transition: all 0.2s; font-family: 'Noto Serif SC', serif; }
+    .action-btn:disabled { opacity: 0.4; cursor: not-allowed; background: #fafafa; border-color: #f3f4f6; }
+    .action-btn:not(:disabled):hover { background: var(--theme-hover); }
+    .action-emoji { font-size: 26px; }
+    .action-label { font-size: 12px; color: #6b7280; }
+    .growth-bar { background: white; border-radius: 16px; padding: 14px 18px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); font-size: 12px; color: #d1d5db; text-align: center; }
+    .stage-item { margin-right: 6px; transition: color 0.5s; }
+    .stage-item.active { font-weight: 600; }
+    .msg-list { min-height: 320px; max-height: 380px; overflow-y: auto; }
+    .msg-item { margin-bottom: 10px; animation: slideIn 0.3s ease; }
+    .msg-meta { display: flex; align-items: center; gap: 6px; margin-bottom: 2px; }
+    .msg-user { font-size: 11px; font-weight: 600; color: white; padding: 1px 8px; border-radius: 99px; }
+    .msg-time { font-size: 10px; color: #d1d5db; }
+    .msg-text { border-radius: 12px; padding: 8px 12px; font-size: 13px; color: #374151; border-left: 3px solid; }
+    .msg-input-row { display: flex; gap: 8px; margin-top: 10px; }
+    .msg-input { flex: 1; padding: 12px 16px; border-radius: 14px; border: 2px solid var(--theme-light); outline: none; font-size: 14px; font-family: 'Noto Serif SC', serif; background: white; color: #374151; transition: border-color 0.2s; }
+    .msg-input:focus { border-color: var(--theme); }
+    .msg-send { padding: 12px 18px; border-radius: 14px; border: none; background: var(--theme); color: white; font-size: 18px; cursor: pointer; transition: opacity 0.2s; }
+    .msg-send:hover { opacity: 0.85; }
+    .msg-hint { text-align: center; font-size: 11px; color: #d1d5db; margin-top: 8px; }
+    .name-screen { display: flex; align-items: center; justify-content: center; min-height: 100vh; }
+    .name-card { background: white; border-radius: 24px; padding: 32px; text-align: center; box-shadow: 0 8px 32px rgba(0,0,0,0.1); max-width: 300px; width: 90%; }
+    .name-title { font-size: 20px; color: #374151; margin-bottom: 8px; }
+    .name-sub { font-size: 13px; color: #9ca3af; margin-bottom: 20px; }
+    .name-input { width: 100%; padding: 12px 16px; border-radius: 12px; border: 2px solid #e5e7eb; font-size: 15px; font-family: 'Noto Serif SC', serif; text-align: center; outline: none; margin-bottom: 12px; }
+    .name-input:focus { border-color: #5ebd78; }
+    .name-btn { width: 100%; padding: 12px; border-radius: 12px; border: none; background: #5ebd78; color: white; font-size: 15px; font-family: 'Noto Serif SC', serif; cursor: pointer; }
+    .particle { position: fixed; pointer-events: none; font-size: 22px; animation: floatUp 1.2s ease forwards; z-index: 999; }
+    .loading { display: flex; align-items: center; justify-content: center; height: 100vh; color: #9ca3af; font-size: 16px; flex-direction: column; gap: 12px; }
+    .loading-egg { font-size: 40px; animation: pulse 1s infinite; }
+  </style>
+</head>
+<body>
+<div id="app"></div>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getDatabase, ref, set, get, onValue, push } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+const firebaseConfig = {
+  apiKey: "AIzaSyCOR0C9uOmWJTB1Iqfw9Ap_9kQN50k1TPA",
+  authDomain: "little--pascal.firebaseapp.com",
+  databaseURL: "https://little--pascal-default-rtdb.firebaseio.com",
+  projectId: "little--pascal",
+  storageBucket: "little--pascal.firebasestorage.app",
+  messagingSenderId: "419699909738",
+  appId: "1:419699909738:web:3845958db8cfe770f71613",
+};
+const firebaseApp = initializeApp(firebaseConfig);
+const db = getDatabase(firebaseApp);
+const MOODS = {
+  happy:   { color: "#5ebd78", bg: "linear-gradient(135deg,#e8fdf0,#d1fae5)", label: "开心", emoji: "😊", particle: "✨" },
+  hungry:  { color: "#f59e42", bg: "linear-gradient(135deg,#fff8ee,#fde68a)", label: "饿了", emoji: "🍃", particle: "🍃" },
+  sleepy:  { color: "#9b87f5", bg: "linear-gradient(135deg,#f5f0ff,#ede9fe)", label: "困了", emoji: "💤", particle: "💤" },
+  sad:     { color: "#60a5fa", bg: "linear-gradient(135deg,#eff6ff,#dbeafe)", label: "难过", emoji: "🩵", particle: "🌧" },
+  excited: { color: "#f472b6", bg: "linear-gradient(135deg,#fdf4ff,#fce7f3)", label: "兴奋", emoji: "🥳", particle: "🎉" },
+};
+const STAGES = [
+  { label:"蛋", minH:0, scale:0.45, emoji:"🥚" },
+  { label:"幼崽", minH:1, scale:0.65, emoji:"🦎" },
+  { label:"少年", minH:6, scale:0.82, emoji:"🦎" },
+  { label:"成年", minH:24, scale:1.0, emoji:"🦎" },
+  { label:"长老", minH:72, scale:1.15, emoji:"✨" },
+];
+function getMood(h,e,hp){if(e<30)return"sleepy";if(h<30)return"hungry";if(hp>75)return"happy";if(hp<30)return"sad";return"excited";}
+function getStage(hours){let s=STAGES[0];for(const st of STAGES)if(hours>=st.minH)s=st;return s;}
+function chameleonSVG(color,mood,scale,isEgg){
+  if(isEgg){return `<svg viewBox="0 0 120 140" width="${120*scale*1.8}" height="${140*scale*1.8}" style="filter:drop-shadow(0 6px 18px ${color}55);animation:float 3s ease-in-out infinite"><ellipse cx="60" cy="78" rx="36" ry="45" fill="${color}"/><ellipse cx="60" cy="78" rx="28" ry="35" fill="${color}55"/><ellipse cx="50" cy="62" rx="6" ry="8" fill="white" opacity="0.6"/><circle cx="52" cy="80" r="4" fill="white"/><circle cx="68" cy="80" r="4" fill="white"/><circle cx="53" cy="81" r="2" fill="#1f2937"/><circle cx="69" cy="81" r="2" fill="#1f2937"/><path d="M 53 90 Q 60 95 67 90" stroke="white" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>`;}
+  const s=Math.min(scale*1.6,1.85);const w=Math.round(160*s),h2=Math.round(160*s);
+  const sleepyZ=mood==="sleepy"?`<text x="82" y="58" font-size="10" fill="${color}" font-weight="bold" opacity="0.8">z</text><text x="88" y="50" font-size="13" fill="${color}" font-weight="bold" opacity="0.8">z</text><text x="96" y="41" font-size="16" fill="${color}" font-weight="bold" opacity="0.8">Z</text>`:"";
+  const mouth=mood==="happy"||mood==="excited"?`<path d="M 52 90 Q 62 99 72 90" stroke="#1f2937" stroke-width="2" fill="white" stroke-linecap="round"/><path d="M 56 92 Q 62 97 68 92" fill="${color}99"/>`:mood==="sad"?`<path d="M 52 94 Q 62 88 72 94" stroke="#1f2937" stroke-width="2" fill="none" stroke-linecap="round"/>`:`<path d="M 52 90 Q 62 93 72 90" stroke="#1f2937" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+  const tongue=mood==="hungry"?`<path d="M 60 95 Q 58 105 56 108 Q 55 112 58 112 Q 61 112 60 108 Q 62 105 64 108 Q 67 112 64 112 Q 67 112 66 108 Q 64 105 62 95" fill="#f87171"/>`:"";
+  return `<svg viewBox="0 0 160 160" width="${w}" height="${h2}" style="filter:drop-shadow(0 8px 24px ${color}55)" class="floating"><path d="M 118 105 Q 138 118 148 134 Q 152 144 143 141 Q 130 129 115 119" fill="${color}"/><ellipse cx="90" cy="108" rx="48" ry="38" fill="${color}"/><ellipse cx="90" cy="116" rx="36" ry="24" fill="${color}77"/><circle cx="62" cy="78" r="36" fill="${color}"/><ellipse cx="46" cy="88" rx="8" ry="5" fill="${color}88" opacity="0.6"/><ellipse cx="78" cy="88" rx="8" ry="5" fill="${color}88" opacity="0.6"/><circle cx="48" cy="47" r="7" fill="${color}"/><circle cx="60" cy="40" r="9" fill="${color}"/><circle cx="74" cy="42" r="7" fill="${color}"/><circle cx="50" cy="76" r="13" fill="white"/><circle cx="76" cy="76" r="13" fill="white"/><circle cx="52" cy="78" r="8" fill="#1f2937" class="pupil-l"/><circle cx="54" cy="74" r="3" fill="white"/><circle cx="78" cy="78" r="8" fill="#1f2937" class="pupil-r"/><circle cx="80" cy="74" r="3" fill="white"/><line x1="40" y1="64" x2="38" y2="58" stroke="#1f2937" stroke-width="1.5" stroke-linecap="round" opacity="0.5"/><line x1="50" y1="63" x2="49" y2="57" stroke="#1f2937" stroke-width="1.5" stroke-linecap="round" opacity="0.5"/><line x1="66" y1="63" x2="65" y2="57" stroke="#1f2937" stroke-width="1.5" stroke-linecap="round" opacity="0.5"/><line x1="76" y1="64" x2="75" y2="58" stroke="#1f2937" stroke-width="1.5" stroke-linecap="round" opacity="0.5"/>${mouth}${sleepyZ}${tongue}<ellipse cx="68" cy="140" rx="9" ry="7" fill="${color}"/><ellipse cx="112" cy="140" rx="9" ry="7" fill="${color}"/><ellipse cx="55" cy="138" rx="7" ry="5" fill="${color}"/><ellipse cx="125" cy="138" rx="7" ry="5" fill="${color}"/><circle cx="95" cy="100" r="5" fill="${color}55"/><circle cx="110" cy="112" r="4" fill="${color}55"/><circle cx="82" cy="118" r="4" fill="${color}55"/></svg>`;
+}
+let pet=null,messages=[],userName=localStorage.getItem("pascal-username")||"",currentTab="pet",themeColor="#5ebd78",blinkInterval=null;
+const petRef=ref(db,"pet"),msgsRef=ref(db,"messages");
+async function initPet(){const snap=await get(petRef);if(!snap.exists()){const init={hunger:85,energy:85,happiness:75,born:Date.now(),lastAction:{}};await set(petRef,init);await push(msgsRef,{user:"系统",text:"小变诞生了！欢迎大家一起养育它 🥚",time:Date.now()});}}
+onValue(petRef,snap=>{if(snap.exists()){pet=snap.val();render();}});
+onValue(msgsRef,snap=>{if(snap.exists()){const data=snap.val();messages=Object.values(data).sort((a,b)=>a.time-b.time).slice(-50);renderMessages();}});
+async function doAction(type){if(!pet)return;const now=Date.now();const la=pet.lastAction||{};if(la[type]&&now-la[type]<10000)return;const updated={...pet,lastAction:{...la,[type]:now}};const parts=[];if(type==="feed"){updated.hunger=Math.min(100,updated.hunger+28);updated.happiness=Math.min(100,updated.happiness+6);parts.push("🍃","🍃");}else if(type==="sleep"){updated.energy=Math.min(100,updated.energy+32);updated.happiness=Math.min(100,updated.happiness+8);parts.push("💤");}else if(type==="play"){updated.happiness=Math.min(100,updated.happiness+22);updated.energy=Math.max(0,updated.energy-8);const mood=getMood(pet.hunger,pet.energy,pet.happiness);parts.push(MOODS[mood].particle,"💛");}parts.forEach((p,i)=>setTimeout(()=>spawnParticle(p),i*150));const svg=document.querySelector(".pet-stage svg");if(svg){svg.classList.remove("floating");svg.classList.add("popping");setTimeout(()=>{svg.classList.remove("popping");svg.classList.add("floating");},500);}await set(petRef,updated);}
+async function sendMessage(){const input=document.getElementById("msg-input");if(!input||!input.value.trim())return;await push(msgsRef,{user:userName,text:input.value.trim(),time:Date.now()});input.value="";}
+setInterval(async()=>{if(!pet)return;const updated={...pet,hunger:Math.max(0,pet.hunger-1.5),energy:Math.max(0,pet.energy-1),happiness:Math.max(0,pet.happiness-0.5)};await set(petRef,updated);},30000);
+function spawnParticle(emoji){const el=document.createElement("div");el.className="particle";el.textContent=emoji;el.style.left=(20+Math.random()*60)+"%";el.style.top="55%";document.body.appendChild(el);setTimeout(()=>el.remove(),1300);}
+function startBlink(){clearInterval(blinkInterval);blinkInterval=setInterval(()=>{document.querySelectorAll(".pupil-l,.pupil-r").forEach(el=>{el.style.animation="blink 0.3s ease";setTimeout(()=>el.style.animation="",350);});},3000+Math.random()*3000);}
+function setTheme(color){themeColor=color;document.documentElement.style.setProperty("--theme",color);document.documentElement.style.setProperty("--theme-light",color+"18");document.documentElement.style.setProperty("--theme-hover",color+"30");}
+function escHtml(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+function statBar(label,value,color){return `<div class="stat-row"><div class="stat-label"><span>${label}</span><span class="stat-val" style="color:${color}">${Math.round(value)}%</span></div><div class="stat-track"><div class="stat-fill" style="width:${value}%;background:linear-gradient(90deg,${color}88,${color})"></div></div></div>`;}
+function actionBtn(type,emoji,label,disabled){return `<button class="action-btn" ${disabled?"disabled":""} onclick="window._action('${type}')" style="border-color:${disabled?"#f3f4f6":themeColor+"33"}"><span class="action-emoji">${emoji}</span><span class="action-label">${label}</span></button>`;}
+function renderMsgTab(){const msgsHtml=messages.map(m=>`<div class="msg-item"><div class="msg-meta"><span class="msg-user" style="background:${m.user===userName?themeColor:"#9ca3af"}">${m.user}</span><span class="msg-time">${new Date(m.time).toLocaleTimeString("zh-CN",{hour:"2-digit",minute:"2-digit"})}</span></div><div class="msg-text" style="background:${m.user===userName?themeColor+"11":"#f9fafb"};border-left-color:${m.user===userName?themeColor:"#e5e7eb"}">${escHtml(m.text)}</div></div>`).join("");return `<div class="card msg-list">${messages.length===0?'<div style="text-align:center;color:#d1d5db;padding-top:60px;font-size:13px">还没有留言，来说句话吧</div>':msgsHtml}<div id="msg-end"></div></div><div class="msg-input-row"><input id="msg-input" class="msg-input" placeholder="说点什么…" onkeydown="if(event.key==='Enter')window._send()"/><button class="msg-send" onclick="window._send()" style="background:${themeColor}">💬</button></div><p class="msg-hint">以 <strong style="color:${themeColor}">${userName}</strong> 的身份发言</p>`;}
+function renderMessages(){if(currentTab!=="messages")return;const list=document.querySelector(".msg-list");if(!list)return;const msgsHtml=messages.map(m=>`<div class="msg-item"><div class="msg-meta"><span class="msg-user" style="background:${m.user===userName?themeColor:"#9ca3af"}">${m.user}</span><span class="msg-time">${new Date(m.time).toLocaleTimeString("zh-CN",{hour:"2-digit",minute:"2-digit"})}</span></div><div class="msg-text" style="background:${m.user===userName?themeColor+"11":"#f9fafb"};border-left-color:${m.user===userName?themeColor:"#e5e7eb"}">${escHtml(m.text)}</div></div>`).join("");list.innerHTML=msgsHtml+'<div id="msg-end"></div>';setTimeout(()=>{const el=document.getElementById("msg-end");if(el)el.scrollIntoView();},50);}
+function renderNameScreen(){document.body.style.background="linear-gradient(135deg,#e8fdf0,#d1fae5)";document.getElementById("app").innerHTML=`<div class="name-screen"><div class="name-card"><div style="font-size:48px;margin-bottom:12px;animation:pulse 2s infinite">🥚</div><div class="name-title">欢迎来养小变</div><div class="name-sub">请输入你的名字</div><input id="name-input" class="name-input" placeholder="你的名字" maxlength="12" onkeydown="if(event.key==='Enter')window._setName()"/><button class="name-btn" onclick="window._setName()">开始养育 🦎</button></div></div>`;}
+function render(){if(!pet)return;if(!userName){renderNameScreen();return;}const mood=getMood(pet.hunger,pet.energy,pet.happiness);const theme=MOODS[mood];const ageH=(Date.now()-pet.born)/3600000;const stage=getStage(ageH);const la=pet.lastAction||{};const now=Date.now();setTheme(theme.color);document.body.style.background=theme.bg;const stagesHtml=STAGES.map(s=>`<span class="stage-item ${s.label===stage.label?"active":""}" style="color:${s.label===stage.label?theme.color:"#d1d5db"}">${s.emoji}${s.label}${s!==STAGES[STAGES.length-1]?" →":""}</span>`).join("");document.getElementById("app").innerHTML=`<div class="container"><div class="header"><div class="pet-name" style="color:${theme.color}">小变</div><span class="age-badge">${stage.emoji} ${stage.label} · ${Math.floor(ageH)}小时大</span></div><div class="mood-badge"><span class="mood-pill" style="background:${theme.color}22;color:${theme.color}">${theme.emoji} ${theme.label}</span></div><div class="pet-stage">${chameleonSVG(theme.color,mood,stage.scale,stage.scale<=0.45)}</div><div class="tabs"><button class="tab-btn ${currentTab==="pet"?"active":""}" onclick="window._tab('pet')">🦎 养育</button><button class="tab-btn ${currentTab==="messages"?"active":""}" onclick="window._tab('messages')">💬 留言板</button></div>${currentTab==="pet"?`<div class="card">${statBar("🍃 饱腹",pet.hunger,"#4ade80")}${statBar("⚡ 精力",pet.energy,"#a78bfa")}${statBar("💛 心情",pet.happiness,"#f59e42")}</div><div class="actions">${actionBtn("feed","🍃","喂食",la.feed&&now-la.feed<10000)}${actionBtn("sleep","🌙","午休",la.sleep&&now-la.sleep<10000)}${actionBtn("play","🎮","玩耍",la.play&&now-la.play<10000)}</div><div class="growth-bar">${stagesHtml}</div>`:renderMsgTab()}</div>`;startBlink();if(currentTab==="messages"){setTimeout(()=>{const el=document.getElementById("msg-end");if(el)el.scrollIntoView();},50);}}
+window._action=doAction;window._send=sendMessage;window._tab=(t)=>{currentTab=t;render();};window._setName=()=>{const input=document.getElementById("name-input");if(!input||!input.value.trim())return;userName=input.value.trim();localStorage.setItem("pascal-username",userName);render();};
+document.getElementById("app").innerHTML=`<div class="loading"><div class="loading-egg">🥚</div>正在唤醒小变…</div>`;
+initPet();
+</script>
+</body>
+</html>
